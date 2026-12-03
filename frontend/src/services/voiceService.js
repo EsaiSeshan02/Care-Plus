@@ -1,17 +1,15 @@
 /**
  * Voice Agent state definitions and frontend service boundary.
- *
- * NOTE: LiveKit, speech recognition (STT), and text-to-speech (TTS)
- * are intentionally deferred. Replace these stub helpers when integrating
- * the real-time voice transport layer.
  */
 
 export const VOICE_STATES = {
   IDLE: 'idle',
+  REQUESTING_MICROPHONE: 'requesting_microphone',
   CONNECTING: 'connecting',
   LISTENING: 'listening',
   THINKING: 'thinking',
   SPEAKING: 'speaking',
+  MUTED: 'muted',
   DISCONNECTED: 'disconnected',
   ERROR: 'error',
 }
@@ -26,6 +24,12 @@ export const VOICE_STATE_META = {
     description: 'Tap the microphone to start a conversation.',
     status: 'Ready',
     tone: 'idle',
+  },
+  [VOICE_STATES.REQUESTING_MICROPHONE]: {
+    label: 'Microphone',
+    description: 'Requesting microphone permission in your browser.',
+    status: 'Allow mic',
+    tone: 'busy',
   },
   [VOICE_STATES.CONNECTING]: {
     label: 'Connecting',
@@ -51,6 +55,12 @@ export const VOICE_STATE_META = {
     status: 'Connected',
     tone: 'live',
   },
+  [VOICE_STATES.MUTED]: {
+    label: 'Muted',
+    description: 'Your microphone is muted. Tap Unmute to speak.',
+    status: 'Muted',
+    tone: 'idle',
+  },
   [VOICE_STATES.DISCONNECTED]: {
     label: 'Disconnected',
     description: 'The conversation has ended. Tap the microphone to start again.',
@@ -67,11 +77,10 @@ export const VOICE_STATE_META = {
 
 /**
  * Placeholder boundary for future voice session initialization.
- * Does not call any backend endpoint yet.
  */
 export async function initializeVoiceSession() {
   return {
     connected: false,
-    reason: 'Voice transport integration is deferred for this foundation build.',
+    reason: 'Use useLiveKit / livekitService for LiveKit room connections.',
   }
 }

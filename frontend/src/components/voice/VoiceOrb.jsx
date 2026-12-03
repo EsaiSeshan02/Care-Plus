@@ -6,12 +6,15 @@ import { cn } from '@/lib/utils'
 function OrbIcon({ voiceState }) {
   const base = 'size-11 transition-colors duration-300'
   switch (voiceState) {
+    case VOICE_STATES.REQUESTING_MICROPHONE:
     case VOICE_STATES.CONNECTING:
       return <Loader2 strokeWidth={1.4} className={cn(base, 'animate-spin text-ember-soft motion-reduce:animate-none')} />
     case VOICE_STATES.THINKING:
       return <Sparkles strokeWidth={1.4} className={cn(base, 'text-ember-soft')} />
     case VOICE_STATES.SPEAKING:
       return <Volume2 strokeWidth={1.4} className={cn(base, 'text-ember-soft')} />
+    case VOICE_STATES.MUTED:
+      return <MicOff strokeWidth={1.4} className={cn(base, 'text-alert')} />
     case VOICE_STATES.ERROR:
       return <AlertCircle strokeWidth={1.4} className={cn(base, 'text-alert')} />
     case VOICE_STATES.DISCONNECTED:
@@ -29,7 +32,10 @@ function OrbIcon({ voiceState }) {
  */
 export function VoiceOrb({ voiceState, isMuted, ariaLabel, disabled, onPress }) {
   const pulsing = voiceState === VOICE_STATES.LISTENING || voiceState === VOICE_STATES.SPEAKING
-  const orbiting = voiceState === VOICE_STATES.CONNECTING || voiceState === VOICE_STATES.THINKING
+  const orbiting =
+    voiceState === VOICE_STATES.REQUESTING_MICROPHONE ||
+    voiceState === VOICE_STATES.CONNECTING ||
+    voiceState === VOICE_STATES.THINKING
   const active = pulsing || orbiting
   const error = voiceState === VOICE_STATES.ERROR
   const off = voiceState === VOICE_STATES.DISCONNECTED

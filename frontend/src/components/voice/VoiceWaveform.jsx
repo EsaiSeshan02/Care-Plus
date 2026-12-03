@@ -27,9 +27,11 @@ export function VoiceWaveform({ voiceState, isMuted = false, className }) {
   const listening = voiceState === VOICE_STATES.LISTENING && !isMuted
   const speaking = voiceState === VOICE_STATES.SPEAKING
   const thinking = voiceState === VOICE_STATES.THINKING
-  const connecting = voiceState === VOICE_STATES.CONNECTING
+  const connecting =
+    voiceState === VOICE_STATES.CONNECTING ||
+    voiceState === VOICE_STATES.REQUESTING_MICROPHONE
   const error = voiceState === VOICE_STATES.ERROR
-  const off = voiceState === VOICE_STATES.DISCONNECTED
+  const off = voiceState === VOICE_STATES.DISCONNECTED || voiceState === VOICE_STATES.MUTED
 
   const barColor = error
     ? 'bg-alert'
