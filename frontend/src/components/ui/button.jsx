@@ -4,29 +4,24 @@ import { cva } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
+  'inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian disabled:pointer-events-none disabled:opacity-40 cursor-pointer select-none',
   {
     variants: {
       variant: {
-        default: 'bg-slate-900 text-white shadow-xs hover:bg-slate-800 active:scale-[0.99]',
-        teal: 'bg-teal-600 text-white shadow-sm hover:bg-teal-700 active:scale-[0.99]',
-        secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200/80',
+        default: 'bg-cream text-obsidian hover:bg-white active:scale-[0.98]',
+        accent: 'bg-ember text-obsidian font-semibold hover:bg-ember-soft active:scale-[0.98]',
         outline:
-          'border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-        destructive: 'bg-rose-600 text-white shadow-xs hover:bg-rose-700',
+          'border border-white/15 bg-transparent text-cream hover:border-ember/60 hover:bg-white/[0.04] active:scale-[0.98]',
+        ghost: 'text-sand hover:bg-white/5 hover:text-cream',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-8 rounded-lg px-3 text-xs',
-        lg: 'h-11 rounded-xl px-6 text-sm',
-        icon: 'h-9 w-9',
+        default: 'h-10 px-5',
+        sm: 'h-8 px-3.5 text-xs',
+        lg: 'h-12 px-6',
+        icon: 'size-11',
       },
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default',
-    },
+    defaultVariants: { variant: 'default', size: 'default' },
   }
 )
 
@@ -35,13 +30,7 @@ const Button = React.forwardRef(function Button(
   ref
 ) {
   const Comp = asChild ? Slot : 'button'
-  return (
-    <Comp
-      ref={ref}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
-  )
+  return <Comp ref={ref} className={cn(buttonVariants({ variant, size }), className)} {...props} />
 })
 
 export { Button, buttonVariants }

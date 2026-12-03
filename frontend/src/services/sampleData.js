@@ -130,7 +130,7 @@ export const DEFAULT_ACTIVE_TRANSCRIPT = [
   {
     id: 'live-1',
     speaker: 'ai',
-    text: 'Hello! I am VoxMate, the AI voice receptionist for CarePlus Clinic. Press Start Conversation when you are ready to begin a session.',
+    text: 'Hello! I am VoxMate, the AI voice receptionist for CarePlus Clinic. Tap the microphone when you are ready to begin.',
     timestamp: 'Just now',
   },
 ]

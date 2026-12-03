@@ -1,13 +1,16 @@
-import { motion, AnimatePresence } from 'motion/react'
-import { CheckCircle2, Calendar, Clock, Stethoscope, Hash, X } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { AnimatePresence, motion } from 'motion/react'
+import { CheckCircle2, X } from 'lucide-react'
+
+const FIELDS = [
+  { key: 'doctor', label: 'Doctor' },
+  { key: 'date', label: 'Date' },
+  { key: 'time', label: 'Time', numeric: true },
+  { key: 'reference', label: 'Reference', numeric: true },
+]
 
 /**
- * AppointmentConfirmationCard
- *
- * Intentionally hidden by default. Renders only when a verified
- * backend confirmation payload (`appointment.verified === true`) is provided.
+ * Hidden by default. Renders only when a verified backend confirmation
+ * payload (`appointment.verified === true`) is provided.
  */
 export function AppointmentConfirmationCard({ appointment, onDismiss }) {
   const isVerified = Boolean(appointment && appointment.verified === true)
@@ -20,92 +23,38 @@ export function AppointmentConfirmationCard({ appointment, onDismiss }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="mt-8 rounded-2xl border border-ember/30 bg-ember/[0.06] p-5"
         >
-          <Card className="border-teal-200 bg-teal-50/40">
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs">
-                    <CheckCircle2 className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display text-sm font-semibold text-slate-900">
-                        Appointment Confirmed
-                      </h3>
-                      <Badge variant="teal" className="text-[11px]">
-                        Verified
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-slate-500">
-                      {appointment.clinic || 'CarePlus Clinic'}
-                    </p>
-                  </div>
-                </div>
-
-                {onDismiss && (
-                  <button
-                    type="button"
-                    onClick={onDismiss}
-                    className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-600 cursor-pointer"
-                    aria-label="Dismiss appointment confirmation"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle2 className="size-5 text-ember" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium text-cream">Appointment confirmed</p>
+                <p className="text-xs text-sand">{appointment.clinic || 'CarePlus Clinic'}</p>
               </div>
+            </div>
+            {onDismiss && (
+              <button
+                type="button"
+                onClick={onDismiss}
+                aria-label="Dismiss appointment confirmation"
+                className="cursor-pointer rounded-full p-1.5 text-dust outline-none transition-colors hover:text-cream focus-visible:ring-2 focus-visible:ring-ember"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-teal-200/70 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="flex items-start gap-2.5">
-                  <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                      Doctor
-                    </p>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {appointment.doctor}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                      Date
-                    </p>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {appointment.date}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                      Time
-                    </p>
-                    <p className="tabular-nums text-sm font-semibold text-slate-900">
-                      {appointment.time}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Hash className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                      Reference
-                    </p>
-                    <p className="font-mono text-sm font-semibold text-slate-900">
-                      {appointment.reference}
-                    </p>
-                  </div>
-                </div>
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
+            {FIELDS.map(({ key, label, numeric }) => (
+              <div key={key}>
+                <dt className="text-xs text-dust">{label}</dt>
+                <dd className={`mt-0.5 text-sm text-cream ${numeric ? 'tabular-nums' : ''}`}>
+                  {appointment[key]}
+                </dd>
               </div>
-            </CardContent>
-          </Card>
+            ))}
+          </dl>
         </motion.div>
       )}
     </AnimatePresence>

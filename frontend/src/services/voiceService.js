@@ -16,48 +16,52 @@ export const VOICE_STATES = {
   ERROR: 'error',
 }
 
+/**
+ * `status` is the short connection label shown in the navigation and stage.
+ * `tone` drives the status dot colour: idle | busy | live | off | error.
+ */
 export const VOICE_STATE_META = {
   [VOICE_STATES.IDLE]: {
     label: 'Idle',
-    description: 'Ready to start a voice reception session',
-    badgeVariant: 'slate',
-    dotClass: 'bg-slate-400',
+    description: 'Tap the microphone to start a conversation.',
+    status: 'Ready',
+    tone: 'idle',
   },
   [VOICE_STATES.CONNECTING]: {
     label: 'Connecting',
-    description: 'Establishing secure session channel...',
-    badgeVariant: 'blue',
-    dotClass: 'bg-sky-500',
+    description: 'Opening a secure voice channel.',
+    status: 'Connecting',
+    tone: 'busy',
   },
   [VOICE_STATES.LISTENING]: {
     label: 'Listening',
-    description: 'Receiving patient voice input',
-    badgeVariant: 'teal',
-    dotClass: 'bg-teal-500',
+    description: 'Go ahead, VoxMate is listening.',
+    status: 'Connected',
+    tone: 'live',
   },
   [VOICE_STATES.THINKING]: {
     label: 'Thinking',
-    description: 'Processing clinic availability & intent...',
-    badgeVariant: 'amber',
-    dotClass: 'bg-amber-500',
+    description: 'Working out the best answer.',
+    status: 'Connected',
+    tone: 'live',
   },
   [VOICE_STATES.SPEAKING]: {
     label: 'Speaking',
-    description: 'VoxMate AI is responding',
-    badgeVariant: 'teal',
-    dotClass: 'bg-emerald-500',
+    description: 'VoxMate is replying.',
+    status: 'Connected',
+    tone: 'live',
   },
   [VOICE_STATES.DISCONNECTED]: {
     label: 'Disconnected',
-    description: 'Session ended or transport unavailable',
-    badgeVariant: 'slate',
-    dotClass: 'bg-slate-400',
+    description: 'The conversation has ended. Tap the microphone to start again.',
+    status: 'Disconnected',
+    tone: 'off',
   },
   [VOICE_STATES.ERROR]: {
     label: 'Error',
-    description: 'Unable to reach voice session service',
-    badgeVariant: 'rose',
-    dotClass: 'bg-rose-500',
+    description: 'The voice connection failed. Check your microphone and network, then try again.',
+    status: 'Connection error',
+    tone: 'error',
   },
 }
 
