@@ -1,0 +1,4 @@
+/* Application-level utility styles */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
