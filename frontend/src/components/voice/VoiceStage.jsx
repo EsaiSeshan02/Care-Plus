@@ -10,15 +10,21 @@ import { cn } from '@/lib/utils'
 
 const PREVIEW_ORDER = [
   VOICE_STATES.IDLE,
+  VOICE_STATES.REQUESTING_MICROPHONE,
   VOICE_STATES.CONNECTING,
   VOICE_STATES.LISTENING,
-  VOICE_STATES.THINKING,
   VOICE_STATES.SPEAKING,
+  VOICE_STATES.MUTED,
   VOICE_STATES.DISCONNECTED,
   VOICE_STATES.ERROR,
 ]
 
-const BUSY_STATES = [VOICE_STATES.CONNECTING, VOICE_STATES.THINKING, VOICE_STATES.SPEAKING]
+const BUSY_STATES = [
+  VOICE_STATES.REQUESTING_MICROPHONE,
+  VOICE_STATES.CONNECTING,
+  VOICE_STATES.THINKING,
+  VOICE_STATES.SPEAKING,
+]
 
 export function VoiceStage({
   voiceState,
@@ -31,21 +37,31 @@ export function VoiceStage({
 }) {
   const meta = VOICE_STATE_META[voiceState] || VOICE_STATE_META[VOICE_STATES.IDLE]
   const isSessionActive = [
+    VOICE_STATES.REQUESTING_MICROPHONE,
     VOICE_STATES.CONNECTING,
     VOICE_STATES.LISTENING,
     VOICE_STATES.THINKING,
     VOICE_STATES.SPEAKING,
+    VOICE_STATES.MUTED,
+  ].includes(voiceState)
+  const canControlAudio = [
+    VOICE_STATES.LISTENING,
+    VOICE_STATES.THINKING,
+    VOICE_STATES.SPEAKING,
+    VOICE_STATES.MUTED,
   ].includes(voiceState)
   const isError = voiceState === VOICE_STATES.ERROR
 
   const orbLabel =
     voiceState === VOICE_STATES.LISTENING
-      ? 'Pause listening'
-      : isError || voiceState === VOICE_STATES.DISCONNECTED
-        ? 'Reconnect and start conversation'
-        : isSessionActive
-          ? `Session active, ${meta.label.toLowerCase()}`
-          : 'Start conversation'
+      ? 'Mute microphone'
+      : voiceState === VOICE_STATES.MUTED
+        ? 'Unmute microphone'
+        : isError || voiceState === VOICE_STATES.DISCONNECTED
+          ? 'Retry and start conversation'
+          : isSessionActive
+            ? `Session active, ${meta.label.toLowerCase()}`
+            : 'Start conversation'
 
   const description =
     isMuted && isSessionActive
@@ -105,7 +121,7 @@ export function VoiceStage({
           variant="outline"
           size="lg"
           onClick={onToggleMute}
-          disabled={!isSessionActive}
+          disabled={!canControlAudio}
           aria-pressed={isMuted}
         >
           {isMuted ? (
@@ -135,6 +151,8 @@ export function VoiceStage({
         >
           <span className="mr-3 text-xs text-dust">Preview state</span>
           {PREVIEW_ORDER.map((key) => {
+            const itemMeta = VOICE_STATE_META[key]
+            if (!itemMeta) return null
             const selected = voiceState === key
             return (
               <button
@@ -149,7 +167,7 @@ export function VoiceStage({
                     : 'text-dust hover:text-cream'
                 )}
               >
-                {VOICE_STATE_META[key].label}
+                {itemMeta.label}
               </button>
             )
           })}
