@@ -1,2 +1,5 @@
 # Care-Plus
-AI-powered conversational voice agent for intelligent appointment management, booking, and customer assistance.
+AI-powered conversational voice agent for appointment management.
+## Team
+- Esai Seshan
+- Akash Nadar
