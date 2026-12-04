@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /** Navigation structure and editable default clinic placeholders. */
 
 export const NAV_LINKS = [
@@ -49,3 +50,40 @@ export const DEFAULT_CLINIC_PLACEHOLDERS = {
     },
   ],
 }
+=======
+/** Static site content: navigation and capability copy. */
+
+export const NAV_LINKS = [
+  { id: 'home', label: 'Home' },
+  { id: 'voice-agent', label: 'Voice Agent' },
+  { id: 'capabilities', label: 'Capabilities' },
+  { id: 'about', label: 'About' },
+]
+
+export const CAPABILITIES = [
+  {
+    number: '01',
+    title: 'Appointment Booking',
+    description:
+      'Patients say when they would like to come in. VoxMate finds a time that works and confirms the visit.',
+  },
+  {
+    number: '02',
+    title: 'Rescheduling & Cancellation',
+    description:
+      'Plans change. Patients can move or cancel a visit by voice, without hold music or phone tag.',
+  },
+  {
+    number: '03',
+    title: 'Clinic Information',
+    description:
+      'Opening hours, location, test preparation and which doctor to see, answered clearly every time.',
+  },
+  {
+    number: '04',
+    title: 'Intelligent Patient Assistance',
+    description:
+      'It understands what patients mean, not only what they say, and keeps every conversation calm and clear.',
+  },
+]
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd

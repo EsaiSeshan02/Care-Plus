@@ -1,5 +1,9 @@
 {
+<<<<<<< HEAD
   "name": "care-plus-clinic",
+=======
+  "name": "voxmate-ai-clinic",
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -14,6 +18,10 @@
     "@radix-ui/react-switch": "^1.2.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+<<<<<<< HEAD
+=======
+    "livekit-client": "^2.26.2",
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     "lucide-react": "^0.511.0",
     "motion": "^12.15.0",
     "react": "^19.1.0",

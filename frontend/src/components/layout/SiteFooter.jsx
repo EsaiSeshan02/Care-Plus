@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Mail, MapPin, Phone, ShieldAlert } from 'lucide-react'
 import { Logo } from './Logo'
 import { DEFAULT_CLINIC_PLACEHOLDERS, NAV_LINKS } from '@/lib/site'
@@ -25,11 +26,35 @@ export function SiteFooter({ clinicInfo }) {
         <nav aria-label="Footer Quick Links">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-white">Clinic Navigation</h3>
           <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+=======
+import { Logo } from './Logo'
+import { NAV_LINKS } from '@/lib/site'
+import { CLINIC_PROFILE } from '@/services/sampleData'
+
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-line">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <Logo />
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-sand">
+            The voice receptionist for {CLINIC_PROFILE.name}.
+          </p>
+        </div>
+
+        <nav aria-label="Footer">
+          <p className="text-sm font-medium text-cream">Explore</p>
+          <ul className="mt-4 space-y-3">
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             {NAV_LINKS.map((link) => (
               <li key={link.id}>
                 <a
                   href={`#${link.id}`}
+<<<<<<< HEAD
                   className="text-slate-300 transition-colors hover:text-white focus-visible:underline"
+=======
+                  className="rounded-sm text-sm text-sand outline-none transition-colors hover:text-cream focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-4 focus-visible:ring-offset-obsidian"
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 >
                   {link.label}
                 </a>
@@ -39,6 +64,7 @@ export function SiteFooter({ clinicInfo }) {
         </nav>
 
         <div>
+<<<<<<< HEAD
           <h3 className="text-sm font-semibold uppercase tracking-wider text-white">Contact &amp; Hours</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
             <li className="flex items-start gap-2">
@@ -73,6 +99,17 @@ export function SiteFooter({ clinicInfo }) {
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>&copy; {new Date().getFullYear()} {clinicName}. All rights reserved.</p>
           <p>Care Plus Hospital &amp; Patient Reception Platform</p>
+=======
+          <p className="text-sm font-medium text-cream">{CLINIC_PROFILE.name}</p>
+          <p className="mt-4 text-sm leading-relaxed text-sand">{CLINIC_PROFILE.department}</p>
+        </div>
+      </div>
+
+      <div className="border-t border-line">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-6 text-xs text-dust sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>&copy; {new Date().getFullYear()} VoxMate AI. All rights reserved.</p>
+          <p>Made for {CLINIC_PROFILE.name}</p>
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         </div>
       </div>
     </footer>

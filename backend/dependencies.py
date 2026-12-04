@@ -1,10 +1,15 @@
+<<<<<<< HEAD
 """FastAPI dependencies for database sessions, auth, RBAC, and the AI agent."""
+=======
+"""FastAPI dependencies for database sessions and the conversational agent."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 from __future__ import annotations
 
 from collections.abc import Generator
 import hmac
 
+<<<<<<< HEAD
 from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
@@ -15,6 +20,16 @@ from .config import get_settings
 from .errors import BackendError
 from .services.agent_service import AgentService
 from .services.auth import decode_access_token
+=======
+from fastapi import Header
+from sqlalchemy.orm import Session
+
+from database import get_db
+
+from .services.agent_service import AgentService
+from .config import get_settings
+from .errors import BackendError
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 
 def get_database_session() -> Generator[Session, None, None]:
@@ -46,6 +61,7 @@ def require_api_key(api_key: str | None = Header(default=None, alias="X-API-Key"
         return
     if api_key is None or not hmac.compare_digest(api_key, settings.api_key):
         raise BackendError(401, "UNAUTHORIZED", "A valid API key is required")
+<<<<<<< HEAD
 
 
 def _extract_bearer_token(authorization: str | None) -> str | None:
@@ -126,3 +142,5 @@ def require_staff_or_admin(
     if current_user.role not in {"staff", "admin"}:
         raise BackendError(403, "FORBIDDEN", "Staff or administrator privileges are required")
     return current_user
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd

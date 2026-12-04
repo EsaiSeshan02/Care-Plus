@@ -11,11 +11,14 @@ from sqlalchemy.orm import Session
 from database.models import Appointment, Service, TimeSlot, User
 
 from ..errors import BackendError
+<<<<<<< HEAD
 from .reminders import (
     cancel_reminders_for_appointment,
     reschedule_reminders_for_appointment,
     schedule_reminders_for_appointment,
 )
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 from ..schemas import AppointmentCreate
 
 
@@ -130,6 +133,7 @@ def create_appointment(
             "SERVICE_SLOT_MISMATCH",
             "The selected time slot does not belong to the requested service",
         )
+<<<<<<< HEAD
     resolved_doctor_id = str(payload.doctor_id) if payload.doctor_id else slot.doctor_id
     if payload.doctor_id and slot.doctor_id and str(payload.doctor_id) != slot.doctor_id:
         raise BackendError(
@@ -137,12 +141,17 @@ def create_appointment(
             "DOCTOR_SLOT_MISMATCH",
             "The selected time slot does not belong to the requested doctor",
         )
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     _reserve_slot(session, service, slot)
     appointment = Appointment(
         user=user,
         service=service,
+<<<<<<< HEAD
         doctor_id=resolved_doctor_id,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         time_slot=slot,
         patient_name=patient_name,
         notes=payload.notes,
@@ -151,7 +160,10 @@ def create_appointment(
     )
     session.add(appointment)
     session.flush()
+<<<<<<< HEAD
     schedule_reminders_for_appointment(session, appointment)
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     return appointment, True
 
 
@@ -190,7 +202,10 @@ def cancel_appointment(
 
     _release_slot(session, slot, service)
     appointment.status = "cancelled"
+<<<<<<< HEAD
     cancel_reminders_for_appointment(session, appointment.id)
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     session.flush()
     return appointment, True
 
@@ -233,7 +248,10 @@ def reschedule_appointment(
     _reserve_slot(session, service, new_slot)
     _release_slot(session, old_slot, service)
     appointment.time_slot = new_slot
+<<<<<<< HEAD
     appointment.doctor_id = new_slot.doctor_id or appointment.doctor_id
     reschedule_reminders_for_appointment(session, appointment)
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     session.flush()
     return appointment, True

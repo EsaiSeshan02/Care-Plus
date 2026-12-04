@@ -3,11 +3,22 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+<<<<<<< HEAD
 from typing import Any, Generic, Literal, TypeVar
+=======
+import re
+from typing import Any, Generic, TypeVar
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+<<<<<<< HEAD
+=======
+_SAFE_LIVEKIT_IDENTIFIER = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$")
+_RESERVED_IDENTITY_PREFIXES = ("agent-", "voxmate-", "system-", "admin-")
+
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 T = TypeVar("T")
 
 
@@ -30,9 +41,14 @@ class UserCreate(BaseModel):
     @field_validator("phone")
     @classmethod
     def validate_phone_characters(cls, value: str | None) -> str | None:
+<<<<<<< HEAD
         if value is not None and not all(
             character.isdigit() or character in "+()- ." for character in value
         ):
+=======
+        if value is not None and not all(character.isdigit() or character in "+()- ."
+                                         for character in value):
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             raise ValueError("Phone number contains unsupported characters")
         return value
 
@@ -44,15 +60,19 @@ class UserRead(BaseModel):
     full_name: str
     email: EmailStr | None
     phone: str | None
+<<<<<<< HEAD
     role: str = "patient"
     reminder_opt_in: bool = True
     reminder_channel: str = "email"
     reminder_offset_minutes: int = 1440
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     is_active: bool
     created_at: datetime
     updated_at: datetime
 
 
+<<<<<<< HEAD
 class ServiceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -251,12 +271,17 @@ class FAQRead(BaseModel):
     is_active: bool
 
 
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 class AppointmentCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     service_id: UUID
     time_slot_id: UUID
+<<<<<<< HEAD
     doctor_id: UUID | None = None
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     user_id: UUID | None = None
     patient_name: str | None = Field(default=None, min_length=2, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
@@ -280,9 +305,12 @@ class AppointmentRead(BaseModel):
     id: UUID
     user_id: UUID | None
     service_id: UUID
+<<<<<<< HEAD
     doctor_id: UUID | None = None
     doctor_name: str | None = None
     service_name: str | None = None
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     time_slot_id: UUID
     patient_name: str
     status: str
@@ -302,9 +330,12 @@ class AppointmentRead(BaseModel):
                 "id": value.id,
                 "user_id": value.user_id,
                 "service_id": value.service_id,
+<<<<<<< HEAD
                 "doctor_id": getattr(value, "doctor_id", None) or getattr(value.time_slot, "doctor_id", None),
                 "doctor_name": value.doctor.full_name if getattr(value, "doctor", None) else None,
                 "service_name": value.service.name if getattr(value, "service", None) else None,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 "time_slot_id": value.time_slot_id,
                 "patient_name": value.patient_name,
                 "status": value.status,
@@ -330,7 +361,10 @@ class AvailabilityQuery(BaseModel):
     start_at: datetime
     end_at: datetime
     service_id: UUID | None = None
+<<<<<<< HEAD
     doctor_id: UUID | None = None
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     limit: int = Field(default=100, ge=1, le=500)
 
     @field_validator("start_at", "end_at")
@@ -353,8 +387,11 @@ class AvailabilityRead(BaseModel):
     time_slot_id: UUID
     service_id: UUID
     service_name: str
+<<<<<<< HEAD
     doctor_id: UUID | None = None
     doctor_name: str | None = None
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     starts_at: datetime
     ends_at: datetime
     capacity: int
@@ -387,6 +424,7 @@ class AgentTurnRead(BaseModel):
     error_code: str | None = None
 
 
+<<<<<<< HEAD
 class AuthRegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -495,3 +533,42 @@ class AuditLogRead(BaseModel):
     resource_id: str | None
     summary: str
     created_at: datetime
+=======
+class LiveKitTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    room_name: str | None = Field(default=None, min_length=3, max_length=64)
+    participant_identity: str | None = Field(default=None, min_length=3, max_length=64)
+    participant_name: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @field_validator("room_name")
+    @classmethod
+    def validate_room_name(cls, value: str | None) -> str | None:
+        if value is not None and not _SAFE_LIVEKIT_IDENTIFIER.fullmatch(value):
+            raise ValueError(
+                "room_name must be 3-64 alphanumeric characters, hyphens, or underscores"
+            )
+        return value
+
+    @field_validator("participant_identity")
+    @classmethod
+    def validate_participant_identity(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not _SAFE_LIVEKIT_IDENTIFIER.fullmatch(value):
+            raise ValueError(
+                "participant_identity must be 3-64 alphanumeric characters, hyphens, or underscores"
+            )
+        lowered = value.lower()
+        if lowered.startswith(_RESERVED_IDENTITY_PREFIXES):
+            raise ValueError("participant_identity uses a reserved prefix")
+        return value
+
+
+class LiveKitTokenRead(BaseModel):
+    server_url: str
+    participant_token: str
+    room_name: str
+    participant_identity: str
+    expires_at: datetime
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd

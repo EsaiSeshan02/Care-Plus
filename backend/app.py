@@ -1,9 +1,16 @@
+<<<<<<< HEAD
 """FastAPI application factory, lifespan maintenance scheduler, and error handling."""
 
 from __future__ import annotations
 
 import asyncio
 from contextlib import asynccontextmanager
+=======
+"""FastAPI application factory and shared error handling."""
+
+from __future__ import annotations
+
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 import logging
 from typing import Any
 
@@ -16,11 +23,18 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .config import get_settings
+<<<<<<< HEAD
 from .dependencies import get_database_session, require_api_key, require_patient_authorization
 from .errors import BackendError
 from .routes import admin, agent, appointments, auth, availability, clinic, reminders, services, users, voice
 from .schemas import Envelope
 from .services.scheduler import maintenance_loop, should_run_scheduler
+=======
+from .dependencies import get_database_session, require_api_key
+from .errors import BackendError
+from .routes import agent, appointments, availability, livekit, users
+from .schemas import Envelope
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +51,7 @@ def _failure(status_code: int, message: str, error_code: str, data: Any = None) 
     )
 
 
+<<<<<<< HEAD
 @asynccontextmanager
 async def _lifespan(_: FastAPI):
     task: asyncio.Task[None] | None = None
@@ -60,13 +75,24 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         lifespan=_lifespan,
     )
+=======
+def create_app() -> FastAPI:
+    settings = get_settings()
+    application = FastAPI(title=settings.app_name, version=settings.app_version)
+
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     if settings.cors_origins:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=list(settings.cors_origins),
             allow_credentials=False,
+<<<<<<< HEAD
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-API-Key"],
+=======
+            allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+            allow_headers=["Content-Type", "X-API-Key", "Idempotency-Key"],
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         )
 
     @application.exception_handler(BackendError)
@@ -110,6 +136,7 @@ def create_app() -> FastAPI:
         }
 
     protected = [Depends(require_api_key)]
+<<<<<<< HEAD
     patient_protected = [*protected, Depends(require_patient_authorization)]
     application.include_router(
         auth.router,
@@ -161,6 +188,13 @@ def create_app() -> FastAPI:
         prefix=settings.api_prefix,
         dependencies=protected,
     )
+=======
+    application.include_router(appointments.router, prefix=settings.api_prefix, dependencies=protected)
+    application.include_router(availability.router, prefix=settings.api_prefix, dependencies=protected)
+    application.include_router(users.router, prefix=settings.api_prefix, dependencies=protected)
+    application.include_router(agent.router, prefix=settings.api_prefix, dependencies=protected)
+    application.include_router(livekit.router, prefix=settings.api_prefix, dependencies=protected)
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     return application
 
 

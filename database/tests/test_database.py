@@ -15,6 +15,7 @@ from database.config import (
     verify_database_connection,
 )
 from database.models import (
+<<<<<<< HEAD
     FAQ,
     Appointment,
     AppointmentReminder,
@@ -27,6 +28,11 @@ from database.models import (
     DoctorService,
     HandoffRequest,
     KnowledgeDocument,
+=======
+    Appointment,
+    Base,
+    Conversation,
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     Service,
     TimeSlot,
     ToolExecutionLog,
@@ -85,20 +91,26 @@ def test_initialization_and_database_connection(test_engine):
     verify_database_connection(test_engine)
     assert set(Base.metadata.tables) == {
         "users",
+<<<<<<< HEAD
         "departments",
         "doctors",
         "doctor_services",
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         "services",
         "time_slots",
         "appointments",
         "conversations",
         "tool_execution_logs",
+<<<<<<< HEAD
         "clinic_profiles",
         "knowledge_documents",
         "faqs",
         "appointment_reminders",
         "handoff_requests",
         "audit_logs",
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     }
 
 
@@ -246,6 +258,7 @@ def test_connection_error_is_reported():
             verify_database_connection(broken_engine)
     finally:
         broken_engine.dispose()
+<<<<<<< HEAD
 
 
 def test_clinic_doctors_kb_reminders_and_audit_models(session_factory):
@@ -341,3 +354,5 @@ def test_clinic_doctors_kb_reminders_and_audit_models(session_factory):
         assert session.scalar(select(AppointmentReminder)).status == "scheduled"
         assert session.scalar(select(HandoffRequest)).status == "open"
         assert session.scalar(select(AuditLog)).action == "BOOK_APPOINTMENT"
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd

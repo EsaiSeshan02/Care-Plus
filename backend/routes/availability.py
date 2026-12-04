@@ -25,8 +25,11 @@ def check(
             time_slot_id=slot.id,
             service_id=service.id,
             service_name=service.name,
+<<<<<<< HEAD
             doctor_id=slot.doctor_id,
             doctor_name=slot.doctor.full_name if slot.doctor else None,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             starts_at=slot.starts_at,
             ends_at=slot.ends_at,
             capacity=slot.capacity,

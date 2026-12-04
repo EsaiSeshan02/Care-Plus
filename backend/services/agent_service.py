@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 """Adapters between the conversational AI agent protocol and database-backed services."""
+=======
+"""Adapters between the existing agent protocol and database-backed services."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 from __future__ import annotations
 
@@ -6,7 +10,11 @@ import logging
 import re
 import time
 from contextvars import ContextVar
+<<<<<<< HEAD
 from datetime import date, datetime, time as time_type, timedelta, timezone, tzinfo
+=======
+from datetime import date, datetime, time as time_type, timedelta, timezone
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 from typing import Any, Mapping
 from uuid import UUID
 
@@ -17,6 +25,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ai_agent import CarePlusAgent
 from ai_agent.models import ConversationRequest, ToolRequest
 from database import SessionLocal, session_scope
+<<<<<<< HEAD
 from database.models import (
     Appointment,
     Conversation,
@@ -25,20 +34,30 @@ from database.models import (
     ToolExecutionLog,
     User,
 )
+=======
+from database.models import Conversation, TimeSlot, ToolExecutionLog, User
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 from ..errors import BackendError
 from ..schemas import AppointmentCreate, AvailabilityQuery
 from .availability import find_available_slots
+<<<<<<< HEAD
 from .booking import cancel_appointment, create_appointment, get_appointment, reschedule_appointment
 from .clinic_service import get_clinic_profile, list_doctors, serialize_doctor
 from .knowledge_service import build_clinic_knowledge_base
+=======
+from .booking import cancel_appointment, create_appointment, reschedule_appointment
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
 logger = logging.getLogger(__name__)
 
 _AGENT_CONTEXT: ContextVar[dict[str, Any] | None] = ContextVar("care_plus_agent_context", default=None)
 _AGENT_METADATA_KEYS = {
     "service_id",
+<<<<<<< HEAD
     "doctor_id",
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     "time_slot_id",
     "user_id",
     "start_at",
@@ -52,6 +71,7 @@ def _failure(message: str, error_code: str) -> dict[str, Any]:
     return {"success": False, "message": message, "error_code": error_code}
 
 
+<<<<<<< HEAD
 def _appointment_success(appointment: Appointment, message: str) -> dict[str, Any]:
     slot = appointment.time_slot
     service = appointment.service
@@ -89,13 +109,18 @@ def _timezone_from_offset(timezone_offset: str | None) -> tzinfo:
     return offset_value.tzinfo
 
 
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 def _slot_id_from_date_time(
     session: Session,
     service_id: str,
     date_text: str,
     time_text: str,
     timezone_offset: str | None,
+<<<<<<< HEAD
     doctor_id: str | None = None,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 ) -> str:
     if not _DATE_ONLY.fullmatch(date_text):
         raise BackendError(
@@ -114,6 +139,7 @@ def _slot_id_from_date_time(
     if parsed_time is None:
         raise BackendError(422, "INVALID_TIME", "The requested appointment time is invalid")
 
+<<<<<<< HEAD
     offset = _timezone_from_offset(timezone_offset)
     requested_start = datetime.combine(date_value, parsed_time, tzinfo=offset).astimezone(timezone.utc)
     stmt = select(TimeSlot).where(
@@ -123,6 +149,25 @@ def _slot_id_from_date_time(
     if doctor_id:
         stmt = stmt.where(TimeSlot.doctor_id == doctor_id)
     slot = session.scalar(stmt)
+=======
+    offset = timezone.utc
+    if timezone_offset:
+        try:
+            offset_value = datetime.fromisoformat(f"2000-01-01T00:00:00{timezone_offset}")
+        except ValueError as exc:
+            raise BackendError(422, "INVALID_TIMEZONE", "timezone_offset must be an ISO 8601 offset") from exc
+        if offset_value.tzinfo is None:
+            raise BackendError(422, "INVALID_TIMEZONE", "timezone_offset must include an offset")
+        offset = offset_value.tzinfo
+
+    requested_start = datetime.combine(date_value, parsed_time, tzinfo=offset).astimezone(timezone.utc)
+    slot = session.scalar(
+        select(TimeSlot).where(
+            TimeSlot.service_id == service_id,
+            TimeSlot.starts_at == requested_start,
+        )
+    )
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     if slot is None:
         raise BackendError(404, "TIME_SLOT_NOT_FOUND", "No configured time slot matches that date and time")
     return slot.id
@@ -188,6 +233,7 @@ class DatabaseToolClient:
         parameters: dict[str, Any],
         context: dict[str, Any],
     ) -> dict[str, Any]:
+<<<<<<< HEAD
         if request.tool == "query_doctors":
             day_name: str | None = None
             date_text = str(parameters.get("date", "")).strip()
@@ -242,6 +288,10 @@ class DatabaseToolClient:
         if request.tool == "book_appointment":
             service_id = parameters.get("service_id")
             doctor_id = parameters.get("doctor_id")
+=======
+        if request.tool == "book_appointment":
+            service_id = parameters.get("service_id")
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             slot_id = parameters.get("time_slot_id")
             if not service_id:
                 raise BackendError(
@@ -250,18 +300,25 @@ class DatabaseToolClient:
                     "Please provide the service before booking; the agent does not choose one automatically",
                 )
             if not slot_id and parameters.get("date") and parameters.get("time"):
+<<<<<<< HEAD
                 tz_offset = parameters.get("timezone_offset")
                 if not tz_offset:
                     profile = get_clinic_profile(session)
                     if profile and profile.timezone_offset:
                         tz_offset = profile.timezone_offset
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 slot_id = _slot_id_from_date_time(
                     session,
                     str(service_id),
                     str(parameters["date"]),
                     str(parameters["time"]),
+<<<<<<< HEAD
                     tz_offset,
                     str(doctor_id) if doctor_id else None,
+=======
+                    parameters.get("timezone_offset"),
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 )
             if not slot_id:
                 raise BackendError(
@@ -272,7 +329,10 @@ class DatabaseToolClient:
             payload = AppointmentCreate.model_validate(
                 {
                     "service_id": service_id,
+<<<<<<< HEAD
                     "doctor_id": doctor_id,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                     "time_slot_id": slot_id,
                     "user_id": parameters.get("user_id") or context.get("user_id"),
                     "patient_name": parameters.get("patient_name"),
@@ -281,6 +341,7 @@ class DatabaseToolClient:
             )
             appointment, _ = create_appointment(session, payload, request.idempotency_key)
             session.flush()
+<<<<<<< HEAD
             return _appointment_success(appointment, "Appointment booked successfully")
 
         if request.tool == "check_availability":
@@ -332,6 +393,17 @@ class DatabaseToolClient:
                     continue
                 filtered.append((slot, service))
 
+=======
+            return {
+                "success": True,
+                "message": "Appointment booked successfully",
+                "data": {"appointment_id": appointment.id, "status": appointment.status},
+            }
+
+        if request.tool == "check_availability":
+            query = self._availability_query(parameters)
+            slots = find_available_slots(session, query)
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             return {
                 "success": True,
                 "message": "Availability checked",
@@ -341,12 +413,19 @@ class DatabaseToolClient:
                             "time_slot_id": slot.id,
                             "service_id": service.id,
                             "service_name": service.name,
+<<<<<<< HEAD
                             "doctor_id": slot.doctor_id,
                             "doctor_name": slot.doctor.full_name if slot.doctor else None,
                             "starts_at": slot.starts_at.isoformat(),
                             "ends_at": slot.ends_at.isoformat(),
                         }
                         for slot, service in filtered
+=======
+                            "starts_at": slot.starts_at.isoformat(),
+                            "ends_at": slot.ends_at.isoformat(),
+                        }
+                        for slot, service in slots
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                     ]
                 },
             }
@@ -355,16 +434,26 @@ class DatabaseToolClient:
             appointment_id = parameters.get("appointment_id")
             if not appointment_id:
                 raise BackendError(422, "APPOINTMENT_ID_REQUIRED", "An appointment ID is required")
+<<<<<<< HEAD
             existing = get_appointment(session, str(appointment_id))
             ctx_user_id = context.get("user_id")
             if ctx_user_id and existing.user_id != str(ctx_user_id):
                 raise BackendError(403, "FORBIDDEN", "You can only cancel your own appointments")
             appointment, _ = cancel_appointment(session, str(appointment_id))
             return _appointment_success(appointment, "Appointment cancelled")
+=======
+            appointment, _ = cancel_appointment(session, str(appointment_id))
+            return {
+                "success": True,
+                "message": "Appointment cancelled",
+                "data": {"appointment_id": appointment.id, "status": appointment.status},
+            }
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
         if request.tool == "reschedule_appointment":
             appointment_id = parameters.get("appointment_id")
             time_slot_id = parameters.get("time_slot_id")
+<<<<<<< HEAD
             if not appointment_id:
                 raise BackendError(422, "APPOINTMENT_ID_REQUIRED", "An appointment ID is required")
             existing = get_appointment(session, str(appointment_id))
@@ -386,13 +475,24 @@ class DatabaseToolClient:
                     existing.doctor_id,
                 )
             if not time_slot_id:
+=======
+            if not appointment_id or not time_slot_id:
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 raise BackendError(
                     422,
                     "RESCHEDULE_CONTEXT_REQUIRED",
                     "Appointment ID and an explicitly selected replacement time slot are required",
                 )
             appointment, _ = reschedule_appointment(session, str(appointment_id), str(time_slot_id))
+<<<<<<< HEAD
             return _appointment_success(appointment, "Appointment rescheduled")
+=======
+            return {
+                "success": True,
+                "message": "Appointment rescheduled",
+                "data": {"appointment_id": appointment.id, "status": appointment.status},
+            }
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
         raise BackendError(400, "UNKNOWN_TOOL", "The requested tool is not supported")
 
@@ -413,7 +513,16 @@ class DatabaseToolClient:
                 )
             date_value = date.fromisoformat(date_text)
             timezone_offset = parameters.get("timezone_offset")
+<<<<<<< HEAD
             offset = _timezone_from_offset(timezone_offset)
+=======
+            offset = timezone.utc
+            if timezone_offset:
+                offset_value = datetime.fromisoformat(f"2000-01-01T00:00:00{timezone_offset}")
+                if offset_value.tzinfo is None:
+                    raise BackendError(422, "INVALID_TIMEZONE", "timezone_offset must include an offset")
+                offset = offset_value.tzinfo
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             start_at = datetime.combine(date_value, time_type.min, tzinfo=offset)
             end_at = start_at + timedelta(days=1)
 
@@ -422,14 +531,21 @@ class DatabaseToolClient:
                 "start_at": start_at,
                 "end_at": end_at,
                 "service_id": parameters.get("service_id"),
+<<<<<<< HEAD
                 "doctor_id": parameters.get("doctor_id"),
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                 "limit": 100,
             }
         )
 
 
 class AgentService:
+<<<<<<< HEAD
     """Calls the CarePlusAgent and supplies a request-scoped DB tool and KB context."""
+=======
+    """Calls the existing agent and supplies a request-scoped backend tool context."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     def __init__(
         self,
@@ -445,8 +561,11 @@ class AgentService:
             "user_id": request.user_id,
             "metadata": dict(request.metadata),
         }
+<<<<<<< HEAD
         self._sync_knowledge_base()
         self._restore_recent_history(request.session_id)
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         token = _AGENT_CONTEXT.set(context)
         try:
             response = self.agent.process(request)
@@ -455,6 +574,7 @@ class AgentService:
         finally:
             _AGENT_CONTEXT.reset(token)
 
+<<<<<<< HEAD
     def _sync_knowledge_base(self) -> None:
         try:
             with session_scope(self.tool_client.session_factory) as session:
@@ -481,6 +601,8 @@ class AgentService:
         except SQLAlchemyError:
             pass
 
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     def _persist_turn(self, request: ConversationRequest, assistant_message: str) -> None:
         user_id: str | None = None
         if request.user_id:

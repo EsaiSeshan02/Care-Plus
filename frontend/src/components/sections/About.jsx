@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { ClipboardCheck, Clock, Eye, HeartHandshake, Target } from 'lucide-react'
 import { DEFAULT_CLINIC_PLACEHOLDERS } from '@/lib/site'
 
@@ -84,6 +85,19 @@ export function About({ clinicInfo }) {
             )}
           </div>
         </div>
+=======
+export function About() {
+  return (
+    <section id="about" className="border-t border-line py-32 sm:py-44">
+      <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
+        <h2 className="text-balance text-[clamp(2.5rem,6vw,4.75rem)] font-medium leading-[1.04] tracking-[-0.045em] text-cream">
+          More than a voice assistant.
+        </h2>
+        <p className="mx-auto mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-sand sm:text-xl">
+          VoxMate AI helps CarePlus Clinic deliver a smoother patient experience through natural
+          conversations and reliable appointment management.
+        </p>
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
       </div>
     </section>
   )

@@ -3,16 +3,31 @@ from __future__ import annotations
 import uuid
 from typing import Any, Mapping, Protocol
 
+<<<<<<< HEAD
 from knowledge_base import LocalKnowledgeBase
 
 from .context import ConversationStore
 from .intents import classify_intent, extract_slots, is_affirmative, is_greeting, is_negative
+=======
+from .context import ConversationStore
+from .intents import (
+    classify_intent,
+    extract_expected_slot,
+    extract_slots,
+    is_affirmative,
+    is_negative,
+)
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 from .llm import LLMProvider
 from .models import AgentResponse, ConversationRequest, Intent, ToolRequest, ToolResult
 
 
 class ToolClient(Protocol):
+<<<<<<< HEAD
     """Interface implemented by the backend database tool adapter."""
+=======
+    """Interface implemented later by the backend tool integration."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     def call(self, request: ToolRequest) -> Mapping[str, Any]:
         """Call a backend tool and return its JSON response envelope."""
@@ -20,7 +35,11 @@ class ToolClient(Protocol):
 
 
 class CarePlusAgent:
+<<<<<<< HEAD
     """Coordinates natural reception conversation, knowledge retrieval, and deterministic tools."""
+=======
+    """Coordinates conversation state and tool execution."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     MUTATING_INTENTS = {
         Intent.BOOK_APPOINTMENT,
@@ -40,11 +59,15 @@ class CarePlusAgent:
         tool_client: ToolClient,
         llm: LLMProvider | None = None,
         store: ConversationStore | None = None,
+<<<<<<< HEAD
         knowledge_base: LocalKnowledgeBase | None = None,
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     ) -> None:
         self.tool_client = tool_client
         self.llm = llm or LLMProvider()
         self.store = store or ConversationStore()
+<<<<<<< HEAD
         self.knowledge_base = knowledge_base or LocalKnowledgeBase.from_environment()
 
     def process(self, request: ConversationRequest) -> AgentResponse:
@@ -63,6 +86,17 @@ class CarePlusAgent:
                 "Please provide a message.",
                 error_code="INVALID_INPUT",
             )
+=======
+
+    def process(self, request: ConversationRequest) -> AgentResponse:
+        if not request.session_id.strip():
+            return AgentResponse(False, Intent.GENERAL_ENQUIRY, "A valid session ID is required.",
+                                  error_code="INVALID_SESSION")
+        message = request.message.strip()
+        if not message:
+            return AgentResponse(False, Intent.GENERAL_ENQUIRY, "Please provide a message.",
+                                  error_code="INVALID_INPUT")
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
         state = self.store.get(request.session_id)
         state.add_turn("user", message)
@@ -70,19 +104,32 @@ class CarePlusAgent:
         if state.pending_tool:
             if is_negative(message):
                 state.pending_tool = None
+<<<<<<< HEAD
                 state.slots.clear()
                 reply = "No problem — I have cancelled that pending action. How else may I help you?"
                 state.add_turn("assistant", reply)
                 return AgentResponse(True, state.intent, reply)
+=======
+                state.expected_slot = None
+                state.slots.clear()
+                state.intent = Intent.GENERAL_ENQUIRY
+                state.add_turn("assistant", "The appointment action was cancelled.")
+                return AgentResponse(True, state.intent, "The action was cancelled.")
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             if not is_affirmative(message):
                 return AgentResponse(
                     True,
                     state.intent,
+<<<<<<< HEAD
                     "Please confirm with 'yes' or decline with 'no' before I proceed.",
+=======
+                    "Please confirm with 'yes' or decline with 'no' before I continue.",
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                     needs_confirmation=True,
                 )
             return self._execute_pending(state)
 
+<<<<<<< HEAD
         if is_greeting(message):
             reply = (
                 "Hello! Welcome to Care Plus. How may I help you today? "
@@ -109,6 +156,25 @@ class CarePlusAgent:
             if any(k in extracted for k in ("time_window", "after_time", "date")):
                 intent = Intent.BOOK_APPOINTMENT
 
+=======
+        follow_up = (
+            state.expected_slot is not None
+            or (
+                state.intent in self.REQUIRED_SLOTS
+                and (
+                    bool(state.slots)
+                    or any(
+                        slot not in state.slots
+                        for slot in self.REQUIRED_SLOTS[state.intent]
+                    )
+                )
+            )
+        )
+        intent = classify_intent(message)
+
+        # LLM classification is enhancement, not a requirement. Deterministic
+        # intent rules remain the safe fallback when configuration or network fails.
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         llm_result = self.llm.classify_and_extract(message, state.history_text())
         if llm_result:
             try:
@@ -120,6 +186,7 @@ class CarePlusAgent:
                 clean_slots = {
                     key: value
                     for key, value in slots.items()
+<<<<<<< HEAD
                     if key
                     in {
                         "date",
@@ -131,11 +198,15 @@ class CarePlusAgent:
                         "doctor_query",
                         "time_window",
                     }
+=======
+                    if key in {"date", "time", "appointment_id", "patient_name", "notes"}
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
                     and isinstance(value, (str, int, float))
                     and str(value).strip()
                 }
                 state.slots.update(clean_slots)
 
+<<<<<<< HEAD
         state.intent = intent
         state.slots.update(extracted)
 
@@ -184,12 +255,45 @@ class CarePlusAgent:
             and (state.slots.get("specialization") or state.slots.get("doctor_query"))
         ):
             return self._doctor_booking_guidance(state)
+=======
+        if follow_up and intent == Intent.GENERAL_ENQUIRY:
+            intent = state.intent
+
+        state.intent = intent
+        if state.expected_slot:
+            state.slots.update(extract_expected_slot(message, state.expected_slot))
+        state.slots.update(extract_slots(message))
+        state.expected_slot = None
+
+        if intent == Intent.HUMAN_HANDOFF:
+            response = AgentResponse(
+                True,
+                intent,
+                "I can connect you with a human agent. Please remain available while they join.",
+                data={"handoff": "requested"},
+            )
+            state.add_turn("assistant", response.message)
+            return response
+
+        if intent == Intent.GENERAL_ENQUIRY:
+            response = AgentResponse(
+                True,
+                intent,
+                "I can help with booking, availability, rescheduling, cancellation, or a human handoff.",
+            )
+            state.add_turn("assistant", response.message)
+            return response
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
         missing = tuple(
             slot for slot in self.REQUIRED_SLOTS.get(intent, ())
             if not state.slots.get(slot)
         )
         if missing:
+<<<<<<< HEAD
+=======
+            state.expected_slot = missing[0]
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             prompt = self._missing_slot_prompt(intent, missing)
             response = AgentResponse(
                 True,
@@ -228,6 +332,7 @@ class CarePlusAgent:
             return response
         return self._execute_tool(state, pending)
 
+<<<<<<< HEAD
     def _handle_emergency(self, state: Any) -> AgentResponse:
         clinic_info = self._safe_tool_call("get_clinic_info", {})
         emergency_contact = None
@@ -417,16 +522,23 @@ class CarePlusAgent:
             data={"sources": [{"source": item.source} for item in excerpts]},
         )
 
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
     def _execute_pending(self, state: Any) -> AgentResponse:
         pending = state.pending_tool
         state.pending_tool = None
         if pending is None:
+<<<<<<< HEAD
             return AgentResponse(
                 False,
                 state.intent,
                 "There is no pending action.",
                 error_code="NO_PENDING_ACTION",
             )
+=======
+            return AgentResponse(False, state.intent, "There is no pending action.",
+                                  error_code="NO_PENDING_ACTION")
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         return self._execute_tool(state, pending)
 
     def _execute_tool(self, state: Any, request: ToolRequest) -> AgentResponse:
@@ -454,6 +566,13 @@ class CarePlusAgent:
                     result.message,
                     data=result.data,
                 )
+<<<<<<< HEAD
+=======
+                if state.intent in self.MUTATING_INTENTS:
+                    state.slots.clear()
+                    state.expected_slot = None
+                    state.intent = Intent.GENERAL_ENQUIRY
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
             else:
                 response = AgentResponse(
                     False,
@@ -462,7 +581,10 @@ class CarePlusAgent:
                     data=result.data,
                     error_code=result.error_code or "TOOL_ERROR",
                 )
+<<<<<<< HEAD
             state.slots.clear()
+=======
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
         state.pending_tool = None
         state.add_turn("assistant", response.message)
         return response

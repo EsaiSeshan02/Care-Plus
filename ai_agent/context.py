@@ -9,9 +9,16 @@ from .models import Intent, ToolRequest
 class ConversationState:
     intent: Intent = Intent.GENERAL_ENQUIRY
     slots: dict[str, Any] = field(default_factory=dict)
+<<<<<<< HEAD
     pending_tool: ToolRequest | None = None
     history: list[tuple[str, str]] = field(default_factory=list)
     max_history: int = 16
+=======
+    expected_slot: str | None = None
+    pending_tool: ToolRequest | None = None
+    history: list[tuple[str, str]] = field(default_factory=list)
+    max_history: int = 12
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     def add_turn(self, role: str, text: str) -> None:
         self.history.append((role, text))
@@ -23,7 +30,11 @@ class ConversationState:
 
 
 class ConversationStore:
+<<<<<<< HEAD
     """In-memory session store, supplemented by database history restoration when available."""
+=======
+    """Small in-memory store; replace or supplement with database storage later."""
+>>>>>>> 4a6854183914f1b88009528af2b7f36a04f0a6a6e1948a95671d4ce2848cb4fd
 
     def __init__(self) -> None:
         self._states: dict[str, ConversationState] = {}
