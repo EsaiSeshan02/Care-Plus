@@ -232,3 +232,32 @@ def test_reproduction_transcript_retains_date_and_spoken_time() -> None:
     assert state.slots["time"] == "10 am"
     # Original user text is preserved in conversation history
     assert state.history[-2] == ("user", "tomorrow, and the time is ten AM.")
+
+
+def test_spoken_month_day_and_name_is_prefix() -> None:
+    agent, _ = _make_agent()
+    sid = "repro-december-akash"
+
+    r1 = agent.process(ConversationRequest(sid, "Book an appointment"))
+    assert r1.missing_slots == ("date", "time", "patient_name")
+
+    r2 = agent.process(
+        ConversationRequest(
+            sid,
+            "Preferred time is ten AM, and the appointment date is fifth of December.",
+        )
+    )
+    assert r2.missing_slots == ("patient_name",)
+    state = agent.store.get(sid)
+    assert state.slots["time"] == "10 am"
+    assert state.slots["date"].endswith("-12-05")
+
+    r3 = agent.process(ConversationRequest(sid, "Name is Akash."))
+    assert r3.needs_confirmation is True
+    assert state.slots["patient_name"] == "Akash"
+
+
+def test_month_day_variations() -> None:
+    assert extract_slots("December 5, 2026")["date"] == "2026-12-05"
+    assert extract_slots("5th of December 2026")["date"] == "2026-12-05"
+    assert extract_slots("Dec 12, 2026")["date"] == "2026-12-12"
