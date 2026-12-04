@@ -9,6 +9,7 @@ from .models import Intent, ToolRequest
 class ConversationState:
     intent: Intent = Intent.GENERAL_ENQUIRY
     slots: dict[str, Any] = field(default_factory=dict)
+    expected_slot: str | None = None
     pending_tool: ToolRequest | None = None
     history: list[tuple[str, str]] = field(default_factory=list)
     max_history: int = 12

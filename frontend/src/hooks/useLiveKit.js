@@ -30,7 +30,7 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
   const cleanupRef = useRef(null)
   const audioElementsMapRef = useRef(new Map())
   const connectingLockRef = useRef(false)
-  const intentionalDisconnectRef = useRef(false)
+  const disconnectOriginRef = useRef(null) // 'user' | 'unmount' | null
   const mountedRef = useRef(true)
   const micEnabledRef = useRef(false)
   const remoteSpeakingRef = useRef(false)
@@ -73,7 +73,7 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
       if (connectingLockRef.current || isConnected) return false
 
       connectingLockRef.current = true
-      intentionalDisconnectRef.current = false
+      disconnectOriginRef.current = null
       setConnectionError(null)
       setIsConnecting(true)
       setConnectionStatus(VOICE_STATES.REQUESTING_MICROPHONE)
@@ -140,7 +140,12 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
           onDataReceived: (payload, participant, kind, topic) => {
             dataCallbackRef.current?.(payload, participant, kind, topic)
           },
-          onDisconnected: () => {
+          onDisconnected: (reason) => {
+            const origin = disconnectOriginRef.current || 'unexpected'
+            console.info('[VoxMate LiveKit] Room disconnected', {
+              origin,
+              reason: reason ?? 'unknown',
+            })
             if (!mountedRef.current) return
             remoteSpeakingRef.current = false
             micEnabledRef.current = false
@@ -150,12 +155,13 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
             setIsRemoteAudioPlaying(false)
             setRemoteParticipantCount(0)
 
-            if (intentionalDisconnectRef.current) {
+            if (disconnectOriginRef.current === 'user' || disconnectOriginRef.current === 'unmount') {
               setConnectionStatus(VOICE_STATES.DISCONNECTED)
             } else {
               setConnectionError('Voice session disconnected unexpectedly.')
               setConnectionStatus(VOICE_STATES.ERROR)
             }
+            disconnectOriginRef.current = null
           },
         })
 
@@ -197,7 +203,7 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
   )
 
   const disconnect = useCallback(async () => {
-    intentionalDisconnectRef.current = true
+    disconnectOriginRef.current = 'user'
     await teardownRoom()
     if (mountedRef.current) {
       setIsConnected(false)
@@ -235,7 +241,7 @@ export function useLiveKit({ onTranscriptionReceived, onDataReceived } = {}) {
     mountedRef.current = true
     return () => {
       mountedRef.current = false
-      intentionalDisconnectRef.current = true
+      disconnectOriginRef.current = 'unmount'
       teardownRoom()
     }
   }, [teardownRoom])

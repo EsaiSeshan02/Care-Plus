@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from typing import Any, Generic, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+_SAFE_LIVEKIT_IDENTIFIER = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$")
+_RESERVED_IDENTITY_PREFIXES = ("agent-", "voxmate-", "system-", "admin-")
 
 T = TypeVar("T")
 
@@ -172,3 +176,42 @@ class AgentTurnRead(BaseModel):
     needs_confirmation: bool
     missing_slots: list[str]
     error_code: str | None = None
+
+
+class LiveKitTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    room_name: str | None = Field(default=None, min_length=3, max_length=64)
+    participant_identity: str | None = Field(default=None, min_length=3, max_length=64)
+    participant_name: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @field_validator("room_name")
+    @classmethod
+    def validate_room_name(cls, value: str | None) -> str | None:
+        if value is not None and not _SAFE_LIVEKIT_IDENTIFIER.fullmatch(value):
+            raise ValueError(
+                "room_name must be 3-64 alphanumeric characters, hyphens, or underscores"
+            )
+        return value
+
+    @field_validator("participant_identity")
+    @classmethod
+    def validate_participant_identity(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not _SAFE_LIVEKIT_IDENTIFIER.fullmatch(value):
+            raise ValueError(
+                "participant_identity must be 3-64 alphanumeric characters, hyphens, or underscores"
+            )
+        lowered = value.lower()
+        if lowered.startswith(_RESERVED_IDENTITY_PREFIXES):
+            raise ValueError("participant_identity uses a reserved prefix")
+        return value
+
+
+class LiveKitTokenRead(BaseModel):
+    server_url: str
+    participant_token: str
+    room_name: str
+    participant_identity: str
+    expires_at: datetime
