@@ -10,10 +10,13 @@ import { Room, RoomEvent, Track } from 'livekit-client'
  */
 
 export function getLiveKitConfig() {
+  const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : {}
   return {
-    url: import.meta.env.VITE_LIVEKIT_URL || '',
-    tokenEndpoint: import.meta.env.VITE_LIVEKIT_TOKEN_ENDPOINT || '',
-    testToken: import.meta.env.DEV ? import.meta.env.VITE_LIVEKIT_TEST_TOKEN || '' : '',
+    url: env.VITE_LIVEKIT_URL || '',
+    tokenEndpoint: env.VITE_LIVEKIT_TOKEN_ENDPOINT || '/api/v1/livekit/token',
+    hasExplicitTokenEndpoint: Boolean(env.VITE_LIVEKIT_TOKEN_ENDPOINT),
+    testToken: env.DEV ? env.VITE_LIVEKIT_TEST_TOKEN || '' : '',
+    isDev: Boolean(env.DEV),
   }
 }
 
@@ -51,58 +54,112 @@ export async function ensureMicrophonePermission() {
 }
 
 /**
+ * Parses the FastAPI Envelope[LiveKitTokenRead] response or a flat token payload.
+ */
+export function parseTokenResponse(payload, fallbackUrl = '') {
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('Invalid token response from voice backend.')
+  }
+
+  if (payload.success === false) {
+    throw new Error(payload.message || 'Unable to obtain a LiveKit session token.')
+  }
+
+  const data = payload.data && typeof payload.data === 'object' ? payload.data : payload
+  const serverUrl = data.server_url || data.url || fallbackUrl || ''
+  const participantToken = data.participant_token || data.token || ''
+
+  if (data.expires_at) {
+    const expiresMs = Date.parse(data.expires_at)
+    if (!Number.isNaN(expiresMs) && expiresMs <= Date.now()) {
+      throw new Error('Received an expired voice session token. Please try again.')
+    }
+  }
+
+  return {
+    url: serverUrl,
+    token: participantToken,
+    roomName: data.room_name || '',
+    participantIdentity: data.participant_identity || '',
+    expiresAt: data.expires_at || null,
+  }
+}
+
+/**
  * Resolves a LiveKit access token and server URL from:
  * 1. Explicit `token` / `url` overrides,
- * 2. `import.meta.env.VITE_LIVEKIT_TEST_TOKEN` (development-only, takes priority over backend endpoint),
- * 3. A custom configurable `tokenProvider` function, or
- * 4. `VITE_LIVEKIT_TOKEN_ENDPOINT` (when supplied by the Flask backend).
+ * 2. A custom configurable `tokenProvider` function,
+ * 3. The FastAPI backend token endpoint (`VITE_LIVEKIT_TOKEN_ENDPOINT` or `/api/v1/livekit/token`), or
+ * 4. A dev-only fallback (`VITE_LIVEKIT_TEST_TOKEN`) when `import.meta.env.DEV` is true and no endpoint is configured.
  */
-export async function resolveLiveKitCredentials({ url, token, tokenProvider } = {}) {
-  const config = getLiveKitConfig()
+export async function resolveLiveKitCredentials({
+  url,
+  token,
+  tokenProvider,
+  roomName,
+  participantIdentity,
+  participantName,
+  fetchImpl,
+  configOverride,
+} = {}) {
+  const config = configOverride || getLiveKitConfig()
+  const fetchFn = fetchImpl || fetch
   let resolvedUrl = url || config.url
   let resolvedToken = token || ''
-
-  const devTestToken = import.meta.env.DEV ? import.meta.env.VITE_LIVEKIT_TEST_TOKEN : ''
-
-  if (!resolvedToken && devTestToken) {
-    if (!resolvedUrl) {
-      throw new Error(
-        'LiveKit server URL is not configured. Set VITE_LIVEKIT_URL in your environment.'
-      )
-    }
-    return { url: resolvedUrl, token: devTestToken }
-  }
 
   if (!resolvedToken && typeof tokenProvider === 'function') {
     const result = await tokenProvider()
     if (typeof result === 'string') {
       resolvedToken = result
     } else if (result && typeof result === 'object') {
-      resolvedToken = result.token || ''
-      resolvedUrl = result.url || resolvedUrl
+      const parsed = parseTokenResponse(result, resolvedUrl)
+      resolvedToken = parsed.token
+      resolvedUrl = parsed.url || resolvedUrl
     }
-  } else if (!resolvedToken && config.tokenEndpoint) {
-    const response = await fetch(config.tokenEndpoint, {
+  } else if (!resolvedToken && (config.hasExplicitTokenEndpoint || !config.testToken)) {
+    const requestBody = {}
+    if (roomName) requestBody.room_name = roomName
+    if (participantIdentity) requestBody.participant_identity = participantIdentity
+    if (participantName) requestBody.participant_name = participantName
+
+    const response = await fetchFn(config.tokenEndpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
     })
-    if (!response.ok) {
-      throw new Error(`Unable to obtain session token (HTTP ${response.status}).`)
+
+    let payload = null
+    try {
+      payload = await response.json()
+    } catch {
+      payload = null
     }
-    const data = await response.json()
-    resolvedToken = data?.token || ''
-    resolvedUrl = data?.url || resolvedUrl
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('Session authorization failed. Please check API access and try again.')
+      }
+      throw new Error(
+        payload?.message || `Unable to obtain session token (HTTP ${response.status}).`
+      )
+    }
+
+    const parsed = parseTokenResponse(payload, resolvedUrl)
+    resolvedToken = parsed.token
+    resolvedUrl = parsed.url || resolvedUrl
+  } else if (!resolvedToken && config.isDev && config.testToken) {
+    resolvedToken = config.testToken
   }
 
   if (!resolvedUrl) {
     throw new Error(
-      'LiveKit server URL is not configured. Set VITE_LIVEKIT_URL in your environment.'
+      'LiveKit server URL is unavailable. Ensure the backend token service or VITE_LIVEKIT_URL is configured.'
     )
   }
 
   if (!resolvedToken) {
     throw new Error(
-      'LiveKit access token is unavailable. Configure VITE_LIVEKIT_TOKEN_ENDPOINT or provide a dev test token.'
+      'LiveKit access token is unavailable. Ensure the backend token service is running.'
     )
   }
 

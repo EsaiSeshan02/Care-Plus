@@ -4,7 +4,13 @@ import uuid
 from typing import Any, Mapping, Protocol
 
 from .context import ConversationStore
-from .intents import classify_intent, extract_slots, is_affirmative, is_negative
+from .intents import (
+    classify_intent,
+    extract_expected_slot,
+    extract_slots,
+    is_affirmative,
+    is_negative,
+)
 from .llm import LLMProvider
 from .models import AgentResponse, ConversationRequest, Intent, ToolRequest, ToolResult
 
@@ -58,7 +64,9 @@ class CarePlusAgent:
         if state.pending_tool:
             if is_negative(message):
                 state.pending_tool = None
+                state.expected_slot = None
                 state.slots.clear()
+                state.intent = Intent.GENERAL_ENQUIRY
                 state.add_turn("assistant", "The appointment action was cancelled.")
                 return AgentResponse(True, state.intent, "The action was cancelled.")
             if not is_affirmative(message):
@@ -71,17 +79,19 @@ class CarePlusAgent:
             return self._execute_pending(state)
 
         follow_up = (
-            state.intent in self.REQUIRED_SLOTS
-            and bool(state.slots)
-            or state.intent in self.REQUIRED_SLOTS
-            and any(
-                slot not in state.slots
-                for slot in self.REQUIRED_SLOTS[state.intent]
+            state.expected_slot is not None
+            or (
+                state.intent in self.REQUIRED_SLOTS
+                and (
+                    bool(state.slots)
+                    or any(
+                        slot not in state.slots
+                        for slot in self.REQUIRED_SLOTS[state.intent]
+                    )
+                )
             )
         )
         intent = classify_intent(message)
-        if follow_up and intent == Intent.GENERAL_ENQUIRY:
-            intent = state.intent
 
         # LLM classification is enhancement, not a requirement. Deterministic
         # intent rules remain the safe fallback when configuration or network fails.
@@ -102,8 +112,14 @@ class CarePlusAgent:
                 }
                 state.slots.update(clean_slots)
 
+        if follow_up and intent == Intent.GENERAL_ENQUIRY:
+            intent = state.intent
+
         state.intent = intent
+        if state.expected_slot:
+            state.slots.update(extract_expected_slot(message, state.expected_slot))
         state.slots.update(extract_slots(message))
+        state.expected_slot = None
 
         if intent == Intent.HUMAN_HANDOFF:
             response = AgentResponse(
@@ -129,6 +145,7 @@ class CarePlusAgent:
             if not state.slots.get(slot)
         )
         if missing:
+            state.expected_slot = missing[0]
             prompt = self._missing_slot_prompt(intent, missing)
             response = AgentResponse(
                 True,
@@ -200,6 +217,10 @@ class CarePlusAgent:
                     result.message,
                     data=result.data,
                 )
+                if state.intent in self.MUTATING_INTENTS:
+                    state.slots.clear()
+                    state.expected_slot = None
+                    state.intent = Intent.GENERAL_ENQUIRY
             else:
                 response = AgentResponse(
                     False,
@@ -208,7 +229,6 @@ class CarePlusAgent:
                     data=result.data,
                     error_code=result.error_code or "TOOL_ERROR",
                 )
-            state.slots.clear()
         state.pending_tool = None
         state.add_turn("assistant", response.message)
         return response

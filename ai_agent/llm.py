@@ -21,9 +21,13 @@ class LLMProvider:
         model: Optional[str] = None,
         timeout_seconds: float = 8.0,
     ) -> None:
-        self.api_key = api_key or os.getenv("CARE_PLUS_LLM_API_KEY")
-        self.base_url = (base_url or os.getenv("CARE_PLUS_LLM_BASE_URL", "")).rstrip("/")
-        self.model = model or os.getenv("CARE_PLUS_LLM_MODEL", "gpt-4o-mini")
+        self.api_key = api_key or os.getenv("CARE_PLUS_LLM_API_KEY") or os.getenv("LLM_API_KEY")
+        self.base_url = (
+            base_url or os.getenv("CARE_PLUS_LLM_BASE_URL") or os.getenv("LLM_BASE_URL", "")
+        ).rstrip("/")
+        self.model = (
+            model or os.getenv("CARE_PLUS_LLM_MODEL") or os.getenv("LLM_MODEL") or "gpt-4o-mini"
+        )
         self.timeout_seconds = timeout_seconds
 
     def classify_and_extract(self, message: str, history: str) -> Optional[dict[str, Any]]:

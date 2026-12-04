@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 from .config import get_settings
 from .dependencies import get_database_session, require_api_key
 from .errors import BackendError
-from .routes import agent, appointments, availability, users
+from .routes import agent, appointments, availability, livekit, users
 from .schemas import Envelope
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,15 @@ def _failure(status_code: int, message: str, error_code: str, data: Any = None) 
 def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(title=settings.app_name, version=settings.app_version)
+
+    if settings.cors_origins:
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(settings.cors_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+            allow_headers=["Content-Type", "X-API-Key", "Idempotency-Key"],
+        )
 
     @application.exception_handler(BackendError)
     async def handle_backend_error(_: Request, exc: BackendError) -> JSONResponse:
@@ -82,6 +92,7 @@ def create_app() -> FastAPI:
     application.include_router(availability.router, prefix=settings.api_prefix, dependencies=protected)
     application.include_router(users.router, prefix=settings.api_prefix, dependencies=protected)
     application.include_router(agent.router, prefix=settings.api_prefix, dependencies=protected)
+    application.include_router(livekit.router, prefix=settings.api_prefix, dependencies=protected)
     return application
 
 

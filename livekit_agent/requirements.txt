@@ -1,0 +1,4 @@
+# LiveKit Agents Worker Dependencies (Python 3.10+)
+livekit-agents[deepgram,cartesia,silero]>=1.0,<2.0
+livekit-api>=1.0,<2.0
+python-dotenv>=1.0,<2.0
