@@ -270,6 +270,20 @@ def extract_expected_slot(message: str, expected_slot: str | None) -> dict[str, 
             return {"time": match.group(0).lower()}
         return {}
 
+    if expected_slot == "service_name":
+        lowered = _normalize_phrase(text)
+        if lowered in {"yes", "yeah", "yep", "no", "nope", "cancel", "stop"} or text.endswith("?"):
+            return {}
+        candidate = re.sub(
+            r"^(?:i want|i'd like|i would like|for|service is|the service is)\s+",
+            "",
+            text.strip(" .!?,;:"),
+            flags=re.IGNORECASE,
+        ).strip(" .!?,;:")
+        if candidate and len(candidate) <= 100 and len(candidate.split()) <= 6:
+            return {"service_name": candidate}
+        return {}
+
     return {}
 
 

@@ -10,14 +10,14 @@ from datetime import date, datetime, time as time_type, timedelta, timezone
 from typing import Any, Mapping
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from ai_agent import CarePlusAgent
 from ai_agent.models import ConversationRequest, ToolRequest
 from database import SessionLocal, session_scope
-from database.models import Conversation, TimeSlot, ToolExecutionLog, User
+from database.models import Conversation, Service, TimeSlot, ToolExecutionLog, User
 
 from ..errors import BackendError
 from ..schemas import AppointmentCreate, AvailabilityQuery
@@ -49,23 +49,6 @@ def _slot_id_from_date_time(
     time_text: str,
     timezone_offset: str | None,
 ) -> str:
-    if not _DATE_ONLY.fullmatch(date_text):
-        raise BackendError(
-            422,
-            "EXPLICIT_DATE_REQUIRED",
-            "Please provide a calendar date and explicit service/time-slot context",
-        )
-    date_value = date.fromisoformat(date_text)
-    parsed_time: time_type | None = None
-    for pattern in ("%H:%M", "%I %p", "%I:%M %p"):
-        try:
-            parsed_time = datetime.strptime(time_text.strip().upper(), pattern).time()
-            break
-        except ValueError:
-            continue
-    if parsed_time is None:
-        raise BackendError(422, "INVALID_TIME", "The requested appointment time is invalid")
-
     offset = timezone.utc
     if timezone_offset:
         try:
@@ -75,6 +58,29 @@ def _slot_id_from_date_time(
         if offset_value.tzinfo is None:
             raise BackendError(422, "INVALID_TIMEZONE", "timezone_offset must include an offset")
         offset = offset_value.tzinfo
+
+    normalized_date = date_text.strip().lower()
+    if normalized_date == "today":
+        date_value = datetime.now(offset).date()
+    elif normalized_date == "tomorrow":
+        date_value = datetime.now(offset).date() + timedelta(days=1)
+    elif _DATE_ONLY.fullmatch(date_text):
+        date_value = date.fromisoformat(date_text)
+    else:
+        raise BackendError(
+            422,
+            "EXPLICIT_DATE_REQUIRED",
+            "Please provide a calendar date and explicit service/time-slot context",
+        )
+    parsed_time: time_type | None = None
+    for pattern in ("%H:%M", "%I %p", "%I:%M %p"):
+        try:
+            parsed_time = datetime.strptime(time_text.strip().upper(), pattern).time()
+            break
+        except ValueError:
+            continue
+    if parsed_time is None:
+        raise BackendError(422, "INVALID_TIME", "The requested appointment time is invalid")
 
     requested_start = datetime.combine(date_value, parsed_time, tzinfo=offset).astimezone(timezone.utc)
     slot = session.scalar(
@@ -150,6 +156,35 @@ class DatabaseToolClient:
     ) -> dict[str, Any]:
         if request.tool == "book_appointment":
             service_id = parameters.get("service_id")
+            if not service_id and parameters.get("service_name"):
+                requested_service = str(parameters["service_name"]).strip()
+                matched = session.scalar(
+                    select(Service).where(
+                        Service.is_active.is_(True),
+                        func.lower(Service.name) == requested_service.lower(),
+                    )
+                )
+                if matched is None:
+                    active_services = list(
+                        session.scalars(
+                            select(Service).where(Service.is_active.is_(True)).order_by(Service.name)
+                        )
+                    )
+                    partial = [
+                        svc for svc in active_services
+                        if requested_service.lower() in svc.name.lower()
+                    ]
+                    if len(partial) == 1:
+                        matched = partial[0]
+                    else:
+                        available = ", ".join(svc.name for svc in active_services)
+                        hint = f" Available services: {available}." if available else ""
+                        raise BackendError(
+                            404,
+                            "SERVICE_NOT_FOUND",
+                            f"I could not find an active service named '{requested_service}'.{hint}",
+                        )
+                service_id = matched.id
             slot_id = parameters.get("time_slot_id")
             if not service_id:
                 raise BackendError(

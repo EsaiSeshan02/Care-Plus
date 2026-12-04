@@ -106,7 +106,7 @@ class CarePlusAgent:
                 clean_slots = {
                     key: value
                     for key, value in slots.items()
-                    if key in {"date", "time", "appointment_id", "patient_name", "notes"}
+                    if key in {"date", "time", "appointment_id", "patient_name", "service_name", "notes"}
                     and isinstance(value, (str, int, float))
                     and str(value).strip()
                 }
@@ -222,12 +222,20 @@ class CarePlusAgent:
                     state.expected_slot = None
                     state.intent = Intent.GENERAL_ENQUIRY
             else:
+                error_code = result.error_code or "TOOL_ERROR"
+                if error_code in {"SERVICE_CONTEXT_REQUIRED", "SERVICE_NOT_FOUND"}:
+                    state.slots.pop("service_name", None)
+                    state.expected_slot = "service_name"
+                elif error_code in {"EXPLICIT_DATE_REQUIRED"}:
+                    state.expected_slot = "date"
+                elif error_code in {"INVALID_TIME", "TIME_SLOT_NOT_FOUND", "TIME_SLOT_CONTEXT_REQUIRED"}:
+                    state.expected_slot = "time"
                 response = AgentResponse(
                     False,
                     state.intent,
                     result.message,
                     data=result.data,
-                    error_code=result.error_code or "TOOL_ERROR",
+                    error_code=error_code,
                 )
         state.pending_tool = None
         state.add_turn("assistant", response.message)

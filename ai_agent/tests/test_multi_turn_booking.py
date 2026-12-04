@@ -261,3 +261,37 @@ def test_month_day_variations() -> None:
     assert extract_slots("December 5, 2026")["date"] == "2026-12-05"
     assert extract_slots("5th of December 2026")["date"] == "2026-12-05"
     assert extract_slots("Dec 12, 2026")["date"] == "2026-12-12"
+
+
+def test_service_context_required_captures_followup_service_name() -> None:
+    agent, tool_client = _make_agent(
+        [
+            {
+                "success": False,
+                "message": "Please provide the service before booking; the agent does not choose one automatically",
+                "error_code": "SERVICE_CONTEXT_REQUIRED",
+            },
+            {
+                "success": True,
+                "message": "Appointment booked successfully",
+                "data": {"appointment_id": "appt-123", "status": "confirmed"},
+            },
+        ]
+    )
+    sid = "repro-service-loop"
+
+    agent.process(ConversationRequest(sid, "Book an appointment tomorrow at 10 AM"))
+    agent.process(ConversationRequest(sid, "Akash"))
+    r_fail = agent.process(ConversationRequest(sid, "Yes."))
+    assert r_fail.success is False
+    assert r_fail.error_code == "SERVICE_CONTEXT_REQUIRED"
+
+    r_svc = agent.process(ConversationRequest(sid, "General consultation."))
+    assert r_svc.needs_confirmation is True
+    assert agent.store.get(sid).slots["service_name"] == "General consultation"
+
+    r_ok = agent.process(ConversationRequest(sid, "Yes."))
+    assert r_ok.success is True
+    second_call_req = tool_client.call.call_args_list[1].args[0]
+    assert second_call_req.parameters["service_name"] == "General consultation"
+    assert second_call_req.parameters["patient_name"] == "Akash"
